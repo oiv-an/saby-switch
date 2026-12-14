@@ -25,15 +25,19 @@
 
 Нужны macOS и установленный Saby (`/Applications/Saby.app`).
 
-```bash
-git clone https://github.com/oiv-an/saby-switch.git
-cd saby-switch
-./install.sh
-```
+1. Скачайте `Saby-Switch.zip` из [последнего релиза](https://github.com/oiv-an/saby-switch/releases/latest).
+2. Распакуйте и перетащите **Saby Switch** в «Программы».
+3. Откройте. При первом запуске приложение предложит «Установить» и один раз спросит пароль администратора.
 
-Пароль администратора спросится **один раз**. Появится приложение `~/Applications/Saby Switch.app` (ищется через Spotlight / Launchpad).
+Приложение подписано Developer ID и заверено Apple (notarized) — macOS не будет ругаться.
 
-Из терминала:
+## Обновления
+
+При каждом запуске Saby Switch проверяет новую версию на GitHub. Если она есть — появится окно со списком «что нового» и кнопкой **«Обновить»**. Приложение скачает новую версию, проверит, что она подписана тем же разработчиком, заменит себя и перезапустится (пароль администратора спросится один раз — обновляются системные скрипты).
+
+Без интернета проверка молча пропускается.
+
+## Терминал
 
 ```bash
 /usr/local/libexec/saby-switch/saby-switch on     # включить
@@ -41,12 +45,12 @@ cd saby-switch
 /usr/local/libexec/saby-switch/saby-switch state  # состояние
 ```
 
-Обновление: `git pull && ./install.sh`.
+Сборка из исходников: `git clone https://github.com/oiv-an/saby-switch.git && cd saby-switch && ./install.sh` (неподписанная сборка, без автообновлений через подпись — обновляйте `git pull && ./install.sh`).
 
 ## Удаление
 
 ```bash
-./uninstall.sh
+/usr/local/libexec/saby-switch/uninstall.sh
 ```
 
 Сначала возвращает всё, что было убрано (мосты браузера, службы Saby Center, доверие к сертификату), потом удаляет скрипты, правило sudo и приложение. Сам Saby не трогается.
@@ -71,7 +75,7 @@ cd saby-switch
 
 **Saby Switch** is a one-click on/off switch for the Russian e-signature stack on macOS (Saby/SBIS, Saby Center, CryptoPro browser plug-in, Gosplugin, Rutoken plug-in). *Off* stops all processes, disables their launchd jobs, parks the browser native-messaging manifests and removes macOS admin trust for `Russian Trusted Root CA` (the certificate stays in the keychain). *On* restores everything and launches Saby.
 
-Install with `./install.sh` (admin password once; installs root-owned scripts to `/usr/local/libexec/saby-switch/`, a sudoers rule allowing only the two on/off scripts without a password, and `~/Applications/Saby Switch.app`). Remove with `./uninstall.sh`. Unofficial, use at your own risk.
+Download `Saby-Switch.zip` from the latest release, move the app to Applications and open it: on first run it installs root-owned scripts to `/usr/local/libexec/saby-switch/` and a sudoers rule allowing only the two on/off scripts without a password (admin password once). On every launch the app checks GitHub Releases and offers an update with the changelog; updates are verified (Developer ID Team `DS7F734RRM`, Gatekeeper) before replacing the app. Remove with `/usr/local/libexec/saby-switch/uninstall.sh`. Unofficial, use at your own risk.
 
 ## License
 
