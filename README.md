@@ -26,7 +26,7 @@
 Нужны macOS и установленный Saby (`/Applications/Saby.app`).
 
 ```bash
-git clone https://github.com/<owner>/saby-switch.git
+git clone https://github.com/oiv-an/saby-switch.git
 cd saby-switch
 ./install.sh
 ```
