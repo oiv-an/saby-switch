@@ -1,0 +1,82 @@
+#!/bin/bash
+# saby-switch: turn the Saby / CryptoPro / Gosplugin / Rutoken signing stack on or off.
+# Usage: saby-switch on | off | state
+set -uo pipefail
+source "/usr/local/libexec/saby-switch/lib.sh"
+
+UID_TEXT="$(/usr/bin/id -u)"
+
+run_root() { # on|off
+  /usr/bin/sudo -n "$SS_DIR/saby-$1-root.sh" \
+    || { echo "ERROR: root step failed (is saby-switch installed? run install.sh)"; exit 1; }
+}
+
+cmd_on() {
+  if [[ ! -d "$SABY_APP" ]]; then
+    echo "ERROR: $SABY_APP is not installed"
+    exit 1
+  fi
+  run_root on
+  # Gosplugin agent for this session only (disabled again by "off").
+  if [[ -f "$GOSPLUGIN_PLIST" ]]; then
+    /bin/launchctl enable "gui/$UID_TEXT/$GOSPLUGIN_LABEL" 2>/dev/null || true
+    /bin/launchctl bootstrap "gui/$UID_TEXT" "$GOSPLUGIN_PLIST" 2>/dev/null || true
+  fi
+  /usr/bin/open "$SABY_APP"
+  for _ in $(seq 1 40); do
+    /usr/bin/pgrep -f "$SABY_MAIN_PATTERN" >/dev/null && break
+    sleep 0.5
+  done
+  cmd_state
+}
+
+cmd_off() {
+  # Per-user autorun agents (no root needed).
+  for svc in "${USER_AGENTS[@]}"; do
+    /bin/launchctl disable "gui/$UID_TEXT/$svc" 2>/dev/null || true
+    /bin/launchctl bootout "gui/$UID_TEXT/$svc" 2>/dev/null || true
+  done
+  run_root off
+  sleep 1
+  cmd_state
+}
+
+# First line: ON / OFF / MIXED (machine tag). Then human-readable lines.
+cmd_state() {
+  local on=0 total=0 lines=()
+  check() {
+    local label="$1"; shift
+    total=$((total + 1))
+    if "$@" >/dev/null 2>&1; then
+      on=$((on + 1)); lines+=("● $label: включено")
+    else
+      lines+=("○ $label: выключено")
+    fi
+  }
+  bridges_active() {
+    local pair name
+    for pair in "${NMH_DIRS[@]}"; do
+      for name in "${NMH_NAMES[@]}"; do
+        [[ -f "${pair%|*}/$name" ]] && return 0
+      done
+    done
+    return 1
+  }
+  check "Saby" /usr/bin/pgrep -f "$SABY_MAIN_PATTERN"
+  check "Saby Center" /usr/bin/pgrep -f "$SABY_CENTER_PATTERN"
+  check "Мосты браузера" bridges_active
+  check "Доверие $CA_NAME" ca_is_trusted
+
+  if [[ "$on" -eq "$total" ]]; then echo "ON"
+  elif [[ "$on" -eq 0 ]]; then echo "OFF"
+  else echo "MIXED"
+  fi
+  printf '%s\n' "${lines[@]}"
+}
+
+case "${1:-state}" in
+  on) cmd_on ;;
+  off) cmd_off ;;
+  state|status) cmd_state ;;
+  *) echo "Usage: saby-switch on | off | state"; exit 2 ;;
+esac
