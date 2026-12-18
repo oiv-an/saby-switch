@@ -22,6 +22,14 @@ cmd_on() {
     /bin/launchctl enable "gui/$UID_TEXT/$GOSPLUGIN_LABEL" 2>/dev/null || true
     /bin/launchctl bootstrap "gui/$UID_TEXT" "$GOSPLUGIN_PLIST" 2>/dev/null || true
   fi
+  # macOS Background Task Management may mark the agent "disallowed" (Login Items → Allow in background off):
+  # bootstrap then returns 0 but nothing is loaded. Fall back to a direct detached start ("off" kills it).
+  local gp_bin="/Applications/Госплагин.app/Contents/MacOS/Госплагин"
+  sleep 1
+  if [[ -x "$gp_bin" ]] && ! /usr/bin/pgrep -f "^$gp_bin" >/dev/null; then
+    /usr/bin/nohup "$gp_bin" -p1 -Pws >/dev/null 2>&1 &
+    disown 2>/dev/null || true
+  fi
   /usr/bin/open "$SABY_APP"
   for _ in $(seq 1 40); do
     /usr/bin/pgrep -f "$SABY_MAIN_PATTERN" >/dev/null && break
